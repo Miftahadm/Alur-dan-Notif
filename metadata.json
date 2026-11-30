@@ -1,0 +1,6 @@
+{
+  "name": "Alur & Notif",
+  "description": "Offline-first workflow automation platform with trigger-action builder, cron & webhook engine, Google Drive sync, official PDF/Excel exports, and real-time white-label admin studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

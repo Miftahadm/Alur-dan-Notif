@@ -1,0 +1,32 @@
+# Alur & Notif — Engineering & Security Rules (.cursorrules)
+
+## 1. TypeScript & Code Architecture Standards
+- Use strict TypeScript across `/src/core`, `/src/admin`, `/src/storage`, and `/src/sync`.
+- Never use `any` for domain models; share canonical interfaces from `src/core/types.ts`.
+- Keep all UI copy clear, functional, and free of hardcoded credentials or inline secrets.
+- Every UI state must support Populated, Loading, Empty, and Error states.
+
+## 2. Security & User PIN / Admin Passcode Protocol
+- NEVER hardcode API keys, OAuth client secrets, Telegram tokens, or admin passcodes in client or server source code.
+- Admin Panel authentication MUST be verified exclusively on the server (`/api/admin/*`) using `crypto.scryptSync` + `crypto.timingSafeEqual`, issuing an in-memory Bearer session token. Never store session tokens in `localStorage` or `sessionStorage`.
+- User-defined App Lock PINs MUST be hashed client-side via WebCrypto (`SHA-256` with per-device salt) before saving to IndexedDB/SQLite. Never persist raw PIN digits.
+- All outbound Webhook and Monitoring URLs executed server-side MUST pass SSRF validation (allow only `http:`/`https:`, deny loopback, private IPv4/IPv6 ranges, and cloud metadata IPs).
+
+## 3. Dual-Layer Offline-First Database Rules (`/src/storage`)
+- Browser/PWA uses IndexedDB (`AlurNotifDB`) structured identically to `src/storage/schema.sql`.
+- Android Capacitor builds use `@capacitor-community/sqlite` via `SQLiteStorageAdapter`.
+- Every local write (create, update, delete) MUST be wrapped in a transaction that appends a deterministic mutation entry to `sync_queue` with an incrementing `revision` and `checksum` (SHA-256).
+
+## 4. Atomic Google Drive Sync Protocol (`/src/sync`)
+- Store Google OAuth access tokens strictly in JS memory (`cachedAccessToken`); clear on sign-out via `onAuthStateChanged`.
+- Cloud snapshots live inside Google Drive `appDataFolder` (`alur-notif-snapshot.json`) using scope `https://www.googleapis.com/auth/drive.appdata`, and official exports use `https://www.googleapis.com/auth/drive.file`.
+- Atomic Two-Way Sync Steps:
+  1. Fetch remote `appDataFolder` file metadata (`id`, `modifiedTime`, `appProperties.checksum`, `appProperties.revision`).
+  2. Compare remote `revision` & `checksum` with local `lastSyncedRevision` & `lastSyncedChecksum`.
+  3. If both local and remote changed since last sync, raise a Conflict Resolution modal requiring explicit user choice (Keep Local, Use Cloud, or Merge by `updatedAt` timestamp).
+  4. Never overwrite existing cloud files silently—always require explicit user confirmation in the UI before mutating remote Drive files.
+  5. Upload via Drive `multipart/related` PATCH/POST, then update `lastSyncedRevision` and flush committed `sync_queue` items.
+
+## 5. Error Monitoring & Alerting
+- Capture uncaught runtime errors and failed workflow executions via `src/core/monitoring.ts` (Sentry-compatible envelope + `/api/monitoring/alert`).
+- Dispatch operational failure alerts to Telegram Bot API or WhatsApp Webhook server-side.
