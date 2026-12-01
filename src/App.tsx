@@ -6,6 +6,7 @@ import {
   Database,
   FileSpreadsheet,
   GitBranch,
+  LayoutDashboard,
   Lock,
   Menu,
   Plus,
@@ -16,6 +17,7 @@ import {
 import { AdminWhiteLabelPanel } from './admin/AdminWhiteLabelPanel';
 import { ApkAndReleasesView } from './components/ApkAndReleasesView';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { DashboardOverviewView } from './components/DashboardOverviewView';
 import { LogsAndExportView } from './components/LogsAndExportView';
 import { PinLockOverlay } from './components/PinLockOverlay';
 import { SyncAndOfflineView } from './components/SyncAndOfflineView';
@@ -66,9 +68,10 @@ import {
   type RemoteDriveFileMeta,
 } from './sync/google-drive-sync';
 
-type NavTab = 'workflows' | 'logs' | 'sync' | 'webhooks' | 'apk' | 'admin';
+type NavTab = 'dashboard' | 'workflows' | 'logs' | 'sync' | 'webhooks' | 'apk' | 'admin';
 
 const NAV_ITEMS: Array<{ key: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'dashboard', label: 'Dasbor & Panduan', icon: LayoutDashboard },
   { key: 'workflows', label: 'Alur Kerja', icon: Workflow },
   { key: 'logs', label: 'Eksekusi & Log', icon: FileSpreadsheet },
   { key: 'sync', label: 'Sinkronisasi & Offline', icon: Database },
@@ -84,7 +87,7 @@ type PendingConfirm =
   | { type: 'upload_pdf_drive' };
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('workflows');
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loadingDb, setLoadingDb] = useState(true);
   const [isOnline, setIsOnline] = useState(
@@ -535,7 +538,7 @@ export default function App() {
     [syncQueue]
   );
 
-  const activeNavTitle = NAV_ITEMS.find((i) => i.key === activeTab)?.label || 'Alur Kerja';
+  const activeNavTitle = NAV_ITEMS.find((i) => i.key === activeTab)?.label || 'Dasbor & Panduan';
 
   if (loadingDb) {
     return (
@@ -727,6 +730,22 @@ export default function App() {
 
           {/* Main Viewport */}
           <main className="mx-auto w-full max-w-[1240px] flex-1 p-6">
+            {activeTab === 'dashboard' && (
+              <DashboardOverviewView
+                brand={whiteLabel}
+                workflows={workflows}
+                logs={logs}
+                pendingSyncCount={pendingSyncCount}
+                hasDriveToken={hasDriveToken}
+                syncMeta={syncMeta}
+                onNavigate={(tab) => setActiveTab(tab)}
+                onCreateWorkflow={() => {
+                  setEditingWorkflow(null);
+                  setWorkflowModalOpen(true);
+                }}
+              />
+            )}
+
             {activeTab === 'workflows' && (
               <WorkflowsView
                 workflows={workflows}
